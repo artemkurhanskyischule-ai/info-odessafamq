@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Discord Webhook Sender</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #2c2f33;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 30px;
+    }
+
+    h2 {
+      color: #7289da;
+    }
+
+    textarea {
+      width: 400px;
+      height: 150px;
+      padding: 10px;
+      border-radius: 5px;
+      border: none;
+      resize: vertical;
+      font-size: 16px;
+      background-color: #23272a;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    button {
+      margin: 5px 5px 5px 0;
+      padding: 8px 12px;
+      font-size: 14px;
+      border: none;
+      border-radius: 5px;
+      background-color: #7289da;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #5b6eae;
+    }
+
+    .preview {
+      display: flex;
+      flex-direction: column;
+      width: 420px;
+      background-color: #2f3136;
+      border-left: 5px solid #57f287;
+      padding: 10px;
+      margin-top: 20px;
+      border-radius: 5px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .text-segment {
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Отправка в Discord</h2>
+
+<!-- Кнопки форматирования -->
+<div>
+  <button onclick="formatText('**')">Жирный</button>
+  <button onclick="formatText('*')">Курсив</button>
+  <button onclick="formatText('~~')">Зачёркнутый</button>
+  <button onclick="formatText('__')">Подчёркнутый</button>
+  <button onclick="formatText('> ')">Цитата</button>
+  <button onclick="formatText('`')">Моноширинный</button>
+  <button onclick="formatText('||')">Скрытый</button>
+</div>
+
+<!-- Кнопки выбора цвета -->
+<div>
+  <button onclick="setColor('#ff0000')">Красный</button>
+  <button onclick="setColor('#57f287')">Зелёный</button>
+  <button onclick="setColor('#3498db')">Синий</button>
+  <button onclick="setColor('#000000')" style="background-color:#000000;">Чёрный</button>
+</div>
+
+<textarea id="text" placeholder="Напиши текст"></textarea>
+<button onclick="send()">Отправить</button>
+
+<!-- Превью -->
+<div class="preview" id="preview">Здесь будет превью твоего сообщения...</div>
+
+<script>
+const textarea = document.getElementById("text");
+const preview = document.getElementById("preview");
+
+let currentColor = "#57f287";
+
+let textSegments = [{ text: "", size: 16 }];
+
+function updatePreview() {
+  preview.innerHTML = "";
+  preview.style.borderLeft = "5px solid " + currentColor;
+
+  textSegments.forEach(seg => {
+    const span = document.createElement("span");
+    span.className = "text-segment";
+    span.style.fontSize = seg.size + "px";
+    span.textContent = seg.text;
+    preview.appendChild(span);
+  });
+}
+
+textarea.addEventListener("input", () => {
+  textSegments = [{ text: textarea.value, size: 16 }];
+  updatePreview();
+});
+
+function formatText(wrapper) {
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+  const selected = textarea.value.substring(start, end) || "текст";
+
+  if(wrapper === "> ") {
+    const lines = selected.split("\n");
+    const quoted = lines.map(line => wrapper + line).join("\n");
+    textarea.setRangeText(quoted, start, end, "end");
+  } else {
+    textarea.setRangeText(wrapper + selected + wrapper, start, end, "end");
+  }
+
+  textarea.focus();
+  textSegments = [{ text: textarea.value, size: 16 }];
+  updatePreview();
+}
+
+function setColor(color) {
+  currentColor = color;
+  updatePreview();
+}
+
+function send() {
+  const text = textarea.value;
+
+  fetch("https://discord.com/api/webhooks/1507059679711199323/RQ43cSVlgBhqBCJ4fssHT22U8pxvZYb-5Ezhzn4jeGv9kZvrbKcKVifRDpREOOTX3aRr", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      embeds: [{
+        description: text,
+        color: parseInt(currentColor.replace("#",""), 16)
+      }]
+    })
+  })
+  .then(() => alert("Отправлено!"))
+  .catch(err => alert("Ошибка: " + err));
+}
+
+updatePreview();
+</script>
+
+</body>
+</html>
